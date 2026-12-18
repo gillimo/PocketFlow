@@ -81,6 +81,29 @@ flowchart TD
     payment --> finish
 ```
 
+### Example: Explicit Termination
+
+In a branching flow, a returned action selects a successor; it is not itself a stop command. If you want a final step to record completion, route the success action to a terminal node. Keep the terminal node without successors so the flow stops after that final step.
+
+```python
+from pocketflow import Flow, Node
+
+class Review(Node):
+    def post(self, shared, prep_res, exec_res):
+        return "complete" if shared["checked"] else "needs_work"
+
+class Finish(Node):
+    def post(self, shared, prep_res, exec_res):
+        shared["finished"] = True
+
+review = Review()
+review - "complete" >> Finish()
+review - "needs_work" >> Node()
+Flow(start=review).run({"checked": True})
+```
+
+Here, only the `"complete"` branch sets `finished`. An unmatched action in a flow with successors can warn and stop before the completion step.
+
 ### Running Individual Nodes vs. Running a Flow
 
 - `node.run(shared)`: Just runs that node alone (calls `prep->exec->post()`), returns an Action. 
